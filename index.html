@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Client-side permanent static QR code studio with custom brand styling, corner eye geometry, contrast verification, and center logo support." />
+  <title>Direct Static QR Studio</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- QR Matrix Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle architectural dot-grid studio backdrop */
+    .studio-canvas {
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px);
+      background-size: 22px 22px;
+    }
+
+    /* Subtle proof-stage checkerboard for inspecting custom QR backgrounds */
+    .proof-mat {
+      background-color: #f1f5f9;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    /* Clean custom scrollbar inside modal inspector */
+    .inspector-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .inspector-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .inspector-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .inspector-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    /* Guarantee utility hiding wins over display utilities across CSS builds */
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen studio-canvas text-slate-900 font-sans antialiased selection:bg-slate-900 selection:text-white flex flex-col justify-between">
+
+  <!-- Top Studio Navigation -->
+  <header class="w-full border-b border-slate-200/80 bg-white/80 backdrop-blur-xl sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm ring-1 ring-slate-900/10 shrink-0" aria-hidden="true">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 0h3v3h-3v-3zm3 3h3v3h-3v-3zm-3 3h3v3h-3v-3zm3-6h3v3h-3v-3z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-900 truncate">Direct Static QR Studio</h1>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold tracking-wide uppercase bg-slate-100 text-slate-600 border border-slate-200/80">
+              ISO 18004
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 truncate">Zero-redirect • Offline-verifiable • Custom brand studio</p>
+        </div>
+      </div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50/90 text-emerald-700 border border-emerald-200/80">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+          No Expiry
+        </span>
+
+        <button
+          id="open-beautify-header-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white shadow-sm transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+          <span>Logo &amp; Style Studio</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-grow">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+      <!-- Left Column: QR Proof Stage & Export Controls -->
+      <section class="lg:col-span-6 bg-white rounded-3xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-8px_rgba(15,23,42,0.07)] p-6 sm:p-7 flex flex-col items-center" aria-label="QR Code Preview and Downloads">
+
+        <!-- Stage Top Bar -->
+        <div class="w-full flex items-center justify-between gap-2 mb-5">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Print Proof</span>
+            <span class="text-slate-300" aria-hidden="true">•</span>
+            <span id="matrix-dim-badge" class="text-[11px] font-mono font-medium text-slate-500 tabular-nums">29×29</span>
+          </div>
+          <span id="ec-badge" class="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70 tabular-nums">ECC: H</span>
+        </div>
+
+        <!-- Studio Proof Mat + QR Card -->
+        <div class="w-full rounded-2xl bg-slate-50/80 border border-slate-200/70 p-5 sm:p-7 flex items-center justify-center">
+          <div class="w-full max-w-[272px] aspect-square bg-white rounded-2xl ring-1 ring-slate-900/5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.1)] p-4 sm:p-5 flex items-center justify-center transition-transform duration-300">
+            <div id="qr-preview-container" class="w-full h-full flex items-center justify-center">
+              <!-- Crisp SVG QR rendered dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Encoded Payload Pill (Revealed when user enters text) -->
+        <div id="encoded-payload-pill" class="w-full mt-5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 hidden">
+          <div class="min-w-0 flex-1">
+            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Raw Encoded String</p>
+            <p id="encoded-string-display" class="text-xs sm:text-sm font-mono font-medium text-slate-800 truncate mt-0.5"></p>
+          </div>
+          <button
+            id="copy-url-btn"
+            type="button"
+            class="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 active:scale-[0.97] text-slate-700 border border-slate-200 text-xs font-medium transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+            title="Copy exact payload"
+          >
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copy-btn-label">Copy</span>
+          </button>
+        </div>
+
+        <!-- Studio Customize Trigger (with live color swatch indicator) -->
+        <button
+          id="open-beautify-card-btn"
+          type="button"
+          class="w-full mt-5 p-3.5 rounded-2xl bg-gradient-to-b from-white to-slate-50/90 hover:to-amber-50/60 border border-slate-200 hover:border-amber-300/90 active:scale-[0.99] shadow-sm transition flex items-center justify-between gap-3 cursor-pointer group"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+              </svg>
+            </div>
+            <div class="text-left min-w-0">
+              <p class="text-xs sm:text-sm font-semibold text-slate-900 leading-tight">Insert Business Logo &amp; Beautify</p>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">Brand palette, rounded eyes, dot matrix &amp; center badge</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center -space-x-1" aria-hidden="true">
+              <span id="studio-swatch-body" class="w-3.5 h-3.5 rounded-full ring-2 ring-white bg-black"></span>
+              <span id="studio-swatch-pupil" class="w-3.5 h-3.5 rounded-full ring-2 ring-white bg-black"></span>
+            </div>
+            <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        </button>
+
+        <!-- Active Style Status Pill -->
+        <div id="active-style-banner" class="w-full mt-2.5 px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80 text-[11px] font-medium text-amber-800 flex items-center justify-between hidden">
+          <span class="flex items-center gap-1.5 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+            <span id="active-style-text">Brand Theme Active</span>
+          </span>
+          <button id="quick-reset-style-btn" type="button" class="text-amber-700 hover:text-amber-900 hover:underline shrink-0 text-[11px] font-semibold cursor-pointer">
+            Reset Style
+          </button>
+        </div>
+
+        <!-- Export Controls -->
+        <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5 pt-5 border-t border-slate-100">
+          <button
+            id="download-png-btn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white shadow-sm transition flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <div class="text-left leading-tight">
+              <span class="block text-xs font-semibold">Download PNG</span>
+              <span class="block text-[10px] text-slate-400 font-normal">2048px High-Res</span>
+            </div>
+          </button>
+
+          <button
+            id="download-svg-btn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-800 border border-slate-200/90 hover:border-slate-300 shadow-sm transition flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <div class="text-left leading-tight">
+              <span class="block text-xs font-semibold">Download SVG</span>
+              <span class="block text-[10px] text-slate-500 font-normal">Print-Ready Vector</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Input Configuration & Architecture -->
+      <section class="lg:col-span-6 space-y-6" aria-label="Target URL Configuration">
+
+        <!-- Destination Input Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-8px_rgba(15,23,42,0.05)] p-6 sm:p-7">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight text-slate-900">Destination Link</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Encoded directly into the matrix with zero tracking wrappers.</p>
+            </div>
+            <button
+              id="reset-default-btn"
+              type="button"
+              class="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline transition hidden cursor-pointer shrink-0"
+            >
+              Clear
+            </button>
+          </div>
+
+          <label for="url-input" class="sr-only">Direct Destination URL</label>
+          <div class="relative flex items-center">
+            <span class="absolute left-3.5 text-slate-400 pointer-events-none" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+            </span>
+
+            <input
+              id="url-input"
+              type="text"
+              value=""
+              placeholder="Paste your link or URL here..."
+              spellcheck="false"
+              autocomplete="off"
+              class="w-full pl-10 pr-10 py-3.5 rounded-xl bg-slate-50/90 border border-slate-200 hover:border-slate-300 focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/10 text-slate-900 font-mono text-sm placeholder:font-sans placeholder:text-slate-400 outline-none transition"
+            />
+
+            <button
+              id="clear-url-btn"
+              type="button"
+              aria-label="Clear URL input"
+              title="Clear URL"
+              class="absolute right-2.5 w-6 h-6 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-600 flex items-center justify-center transition hidden cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Error Correction Segmented Control -->
+          <div class="mt-6">
+            <div class="flex items-center justify-between mb-2">
+              <span id="ecc-group-label" class="text-xs font-medium text-slate-700">Error Correction Resilience</span>
+              <span class="text-[11px] text-slate-400">Damage tolerance</span>
+            </div>
+
+            <div
+              id="ecc-segmented-group"
+              role="radiogroup"
+              aria-labelledby="ecc-group-label"
+              class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70"
+            >
+              <button type="button" role="radio" aria-checked="false" data-ecc="L" class="ecc-seg-btn py-2 px-2 rounded-lg text-center transition cursor-pointer">
+                <span class="block text-xs font-semibold">L</span>
+                <span class="block text-[10px] opacity-75 tabular-nums">7%</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-ecc="M" class="ecc-seg-btn py-2 px-2 rounded-lg text-center transition cursor-pointer">
+                <span class="block text-xs font-semibold">M</span>
+                <span class="block text-[10px] opacity-75 tabular-nums">15%</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-ecc="Q" class="ecc-seg-btn py-2 px-2 rounded-lg text-center transition cursor-pointer">
+                <span class="block text-xs font-semibold">Q</span>
+                <span class="block text-[10px] opacity-75 tabular-nums">25%</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" data-ecc="H" class="ecc-seg-btn py-2 px-2 rounded-lg text-center transition cursor-pointer">
+                <span class="block text-xs font-semibold">H</span>
+                <span class="block text-[10px] opacity-75 tabular-nums">30%</span>
+              </button>
+            </div>
+            <p id="ecc-helper-text" class="text-[11px] text-slate-500 mt-2">
+              High (H) recovers up to 30% surface damage — recommended for print &amp; center logos.
+            </p>
+          </div>
+
+          <!-- Quick Open Link for Testing (Hidden until user enters a URL) -->
+          <div id="test-endpoint-row" class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3 text-xs hidden">
+            <span class="text-slate-500 shrink-0">Test endpoint directly in browser:</span>
+            <a
+              id="test-external-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-700 min-w-0"
+            >
+              <span class="truncate"></span>
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Architecture & Permanence Guarantees -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-8px_rgba(15,23,42,0.04)] p-6 sm:p-7">
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-900">Why This Static QR Is Permanent</h3>
+          </div>
+
+          <ul class="space-y-3 text-xs text-slate-600 leading-relaxed">
+            <li class="flex items-start gap-2.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-300 mt-1.5 shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-medium text-slate-800">No redirect middleman:</strong> Encodes your exact payload directly into ISO/IEC 18004 modules instead of a short-URL proxy.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-300 mt-1.5 shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-medium text-slate-800">Never expires:</strong> No trial cutoffs, lapsed subscriptions, or external servers that can deactivate your printed codes.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-300 mt-1.5 shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-medium text-slate-800">100% browser-local:</strong> Your links and uploaded business logos are rendered locally and never sent over the network.</span>
+            </li>
+          </ul>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Floating Prompt: Appears smoothly after user generates/enters a QR -->
+  <aside
+    id="beautify-popup-card"
+    aria-label="Beautification Suggestion"
+    class="fixed bottom-5 right-5 z-40 max-w-[340px] w-[calc(100vw-2.5rem)] bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 shadow-[0_16px_40px_-8px_rgba(15,23,42,0.18)] p-4 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none hidden flex flex-col gap-3"
+  >
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+        </div>
+        <div>
+          <h4 class="text-[13px] font-semibold text-slate-900 leading-tight">Insert logo for your business?</h4>
+          <p class="text-[11px] text-amber-700 font-medium mt-0.5">Beautify colors, corners &amp; dots</p>
+        </div>
+      </div>
+      <button
+        id="dismiss-beautify-popup-btn"
+        type="button"
+        class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
+        aria-label="Close popup"
+        title="Close popup"
+      >
+        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <p class="text-xs text-slate-600 leading-relaxed">
+      Drop your brand logo in the center and style rounded eyes, dot modules, and cohesive brand colors in seconds.
+    </p>
+
+    <div class="flex items-center gap-2">
+      <button
+        id="open-from-popup-btn"
+        type="button"
+        class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.98] cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>Insert Logo / Beautify</span>
+      </button>
+      <button
+        id="dismiss-popup-text-btn"
+        type="button"
+        class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium text-xs transition cursor-pointer"
+      >
+        Later
+      </button>
+    </div>
+  </aside>
+
+  <!-- Modal: Brand & Logo Studio -->
+  <div
+    id="beautify-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="beautify-modal-title"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200"
+  >
+    <div id="beautify-modal-dialog" class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl ring-1 ring-slate-900/10 overflow-hidden transform scale-95 transition-transform duration-200">
+
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between bg-white">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-sm" aria-hidden="true">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+          </div>
+          <div>
+            <h3 id="beautify-modal-title" class="text-sm sm:text-base font-semibold tracking-tight text-slate-900">Logo &amp; Brand Style Studio</h3>
+            <p class="text-[11px] text-slate-500">Drop your logo and customize corner eyes, module geometry &amp; palette</p>
+          </div>
+        </div>
+
+        <button
+          id="close-modal-btn"
+          type="button"
+          aria-label="Close modal"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto inspector-scroll p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start bg-slate-50/40">
+
+        <!-- Left Pane: Live Proof Stage & Curated Themes -->
+        <div class="md:col-span-5 flex flex-col items-center bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="w-full flex items-center justify-between mb-3">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Live Proof</span>
+            <span id="contrast-badge" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 tabular-nums">
+              21.0:1 • Optimal
+            </span>
+          </div>
+
+          <div class="w-full proof-mat rounded-2xl border border-slate-200/80 p-4 flex items-center justify-center">
+            <div class="w-full max-w-[216px] aspect-square bg-white rounded-xl shadow-md ring-1 ring-slate-900/5 p-3 flex items-center justify-center overflow-hidden">
+              <div id="modal-qr-preview" class="w-full h-full flex items-center justify-center">
+                <!-- Live modal SVG preview -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Logo Pill -->
+          <div id="modal-logo-active-pill" class="w-full mt-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 hidden">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img id="modal-logo-thumbnail" src="" alt="Uploaded business logo thumbnail" class="w-7 h-7 rounded-full object-cover border border-slate-200 bg-white shrink-0" />
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-medium text-slate-800 truncate" id="modal-logo-filename">Logo Loaded</p>
+                <p class="text-[10px] text-emerald-600 font-medium">Center badge active</p>
+              </div>
+            </div>
+            <button
+              id="remove-logo-btn"
+              type="button"
+              class="text-[11px] text-rose-600 hover:text-rose-700 font-medium hover:underline shrink-0 cursor-pointer"
+            >
+              Remove
+            </button>
+          </div>
+
+          <!-- Curated Brand Themes -->
+          <div class="w-full mt-4 pt-4 border-t border-slate-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Curated Themes</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                data-preset="snack-gold"
+                class="preset-btn px-2.5 py-2 rounded-xl border border-slate-200 hover:border-amber-300 bg-white hover:bg-amber-50/40 text-slate-800 font-medium text-left flex items-center gap-2 transition cursor-pointer"
+              >
+                <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-[#231709] ring-1 ring-white"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#EAA814] ring-1 ring-white"></span>
+                </span>
+                <span class="truncate">Snack Gold</span>
+              </button>
+
+              <button
+                type="button"
+                data-preset="classic-monolith"
+                class="preset-btn px-2.5 py-2 rounded-xl border border-slate-200 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-800 font-medium text-left flex items-center gap-2 transition cursor-pointer"
+              >
+                <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-black ring-1 ring-white"></span>
+                  <span class="w-3 h-3 rounded-full bg-slate-600 ring-1 ring-white"></span>
+                </span>
+                <span class="truncate">Classic Ink</span>
+              </button>
+
+              <button
+                type="button"
+                data-preset="royal-indigo"
+                class="preset-btn px-2.5 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white hover:bg-indigo-50/40 text-slate-800 font-medium text-left flex items-center gap-2 transition cursor-pointer"
+              >
+                <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-[#1E1B4B] ring-1 ring-white"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#4F46E5] ring-1 ring-white"></span>
+                </span>
+                <span class="truncate">Royal Indigo</span>
+              </button>
+
+              <button
+                type="button"
+                data-preset="emerald-mint"
+                class="preset-btn px-2.5 py-2 rounded-xl border border-slate-200 hover:border-emerald-300 bg-white hover:bg-emerald-50/40 text-slate-800 font-medium text-left flex items-center gap-2 transition cursor-pointer"
+              >
+                <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-[#064E3B] ring-1 ring-white"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#10B981] ring-1 ring-white"></span>
+                </span>
+                <span class="truncate">Botanical</span>
+              </button>
+
+              <button
+                type="button"
+                data-preset="espresso-cream"
+                class="preset-btn px-2.5 py-2 rounded-xl border border-slate-200 hover:border-orange-300 bg-white hover:bg-orange-50/40 text-slate-800 font-medium text-left flex items-center gap-2 transition cursor-pointer"
+              >
+                <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-[#2C1A12] ring-1 ring-white"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#D97706] ring-1 ring-white"></span>
+                </span>
+                <span class="truncate">Espresso</span>
+              </button>
+
+              <button
+                type="button"
+                data-preset="crimson-noir"
+                class="preset-btn px-2.5 py-2 rounded-xl border border-slate-200 hover:border-rose-300 bg-white hover:bg-rose-50/40 text-slate-800 font-medium text-left flex items-center gap-2 transition cursor-pointer"
+              >
+                <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-[#18181B] ring-1 ring-white"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#E11D48] ring-1 ring-white"></span>
+                </span>
+                <span class="truncate">Crimson</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Pane: Inspector Controls -->
+        <div class="md:col-span-7 space-y-4">
+
+          <!-- 01 · Business Logo -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                01 · Center Business Logo
+              </h4>
+              <button
+                id="load-sample-logo-btn"
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-[11px] font-medium text-amber-800 transition cursor-pointer"
+              >
+                <span>✨ Try Snack Logo</span>
+              </button>
+            </div>
+
+            <div
+              id="logo-dropzone"
+              role="button"
+              tabindex="0"
+              aria-label="Upload business logo by dragging and dropping an image file or pressing Enter to browse"
+              class="w-full border border-dashed border-slate-300 hover:border-slate-900 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/10 rounded-xl p-5 text-center cursor-pointer transition bg-slate-50/60 hover:bg-slate-50 flex flex-col items-center justify-center gap-2 group"
+            >
+              <input id="logo-file-input" type="file" accept="image/*" class="hidden" />
+              <div class="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-600 group-hover:scale-105 group-hover:text-slate-900 shadow-sm flex items-center justify-center transition" aria-hidden="true">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-slate-800">Drop logo photo here or <span class="underline decoration-slate-400">browse</span></p>
+                <p class="text-[11px] text-slate-500 mt-0.5">PNG, JPG, SVG, WebP • Auto-framed in protective quiet badge</p>
+              </div>
+            </div>
+
+            <!-- Badge Shape & Scale -->
+            <div id="logo-settings-panel" class="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <span class="block text-[11px] font-medium text-slate-600 mb-1.5">Badge Shape</span>
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/70 text-xs">
+                  <button type="button" data-shape="circle" class="logo-shape-btn flex-1 py-1 rounded-lg text-center font-medium transition cursor-pointer">Circle</button>
+                  <button type="button" data-shape="rounded" class="logo-shape-btn flex-1 py-1 rounded-lg text-center font-medium transition cursor-pointer">Rounded</button>
+                  <button type="button" data-shape="square" class="logo-shape-btn flex-1 py-1 rounded-lg text-center font-medium transition cursor-pointer">Square</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="logo-size-slider" class="text-[11px] font-medium text-slate-600">Logo Scale</label>
+                  <span id="logo-size-val" class="text-[11px] font-mono font-semibold text-slate-900 tabular-nums">22%</span>
+                </div>
+                <input
+                  id="logo-size-slider"
+                  type="range"
+                  min="16"
+                  max="27"
+                  value="22"
+                  class="w-full accent-slate-900 cursor-pointer"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- 02 · Geometry (Corner Eyes & Modules) -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+            <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              02 · Corner Eyes &amp; Module Geometry
+            </h4>
+
+            <div>
+              <span class="block text-[11px] font-medium text-slate-600 mb-1.5">Finder Eye Style</span>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-eye-style="rounded" class="eye-style-btn py-2 px-2.5 rounded-xl border bg-white font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" stroke="currentColor" stroke-width="2.2"/>
+                    <rect x="5.5" y="5.5" width="5" height="5" rx="1.5" fill="currentColor"/>
+                  </svg>
+                  <span>Rounded</span>
+                </button>
+
+                <button type="button" data-eye-style="circle" class="eye-style-btn py-2 px-2.5 rounded-xl border bg-white font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="2.2"/>
+                    <circle cx="8" cy="8" r="2.7" fill="currentColor"/>
+                  </svg>
+                  <span>Circle</span>
+                </button>
+
+                <button type="button" data-eye-style="square" class="eye-style-btn py-2 px-2.5 rounded-xl border bg-white font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="13" height="13" stroke="currentColor" stroke-width="2.2"/>
+                    <rect x="5.5" y="5.5" width="5" height="5" fill="currentColor"/>
+                  </svg>
+                  <span>Square</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-[11px] font-medium text-slate-600 mb-1.5">Data Matrix Pattern</span>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-module-style="rounded" class="module-style-btn py-2 px-2.5 rounded-xl border bg-white font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.8"/>
+                    <rect x="9" y="1.5" width="5.5" height="5.5" rx="1.8"/>
+                    <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.8"/>
+                    <rect x="9" y="9" width="5.5" height="5.5" rx="1.8"/>
+                  </svg>
+                  <span>Squircle</span>
+                </button>
+
+                <button type="button" data-module-style="dots" class="module-style-btn py-2 px-2.5 rounded-xl border bg-white font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="4.2" cy="4.2" r="2.6"/>
+                    <circle cx="11.8" cy="4.2" r="2.6"/>
+                    <circle cx="4.2" cy="11.8" r="2.6"/>
+                    <circle cx="11.8" cy="11.8" r="2.6"/>
+                  </svg>
+                  <span>Dots</span>
+                </button>
+
+                <button type="button" data-module-style="square" class="module-style-btn py-2 px-2.5 rounded-xl border bg-white font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="5.5" height="5.5"/>
+                    <rect x="9" y="1.5" width="5.5" height="5.5"/>
+                    <rect x="1.5" y="9" width="5.5" height="5.5"/>
+                    <rect x="9" y="9" width="5.5" height="5.5"/>
+                  </svg>
+                  <span>Classic</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 03 · Color Palette -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
+            <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              03 · Color Palette
+            </h4>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <label for="module-body-color" class="relative flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 cursor-pointer transition">
+                <div class="min-w-0">
+                  <span class="block text-[11px] font-medium text-slate-600">Body Dots</span>
+                  <span id="hex-module-body" class="block text-[11px] font-mono text-slate-900 uppercase mt-0.5">#000000</span>
+                </div>
+                <span id="swatch-module-body" class="w-7 h-7 rounded-full border border-slate-300 shadow-sm shrink-0" style="background-color:#000000" aria-hidden="true"></span>
+                <input id="module-body-color" type="color" value="#000000" class="sr-only" />
+              </label>
+
+              <label for="bg-color-picker" class="relative flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 cursor-pointer transition">
+                <div class="min-w-0">
+                  <span class="block text-[11px] font-medium text-slate-600">Background</span>
+                  <span id="hex-bg-color" class="block text-[11px] font-mono text-slate-900 uppercase mt-0.5">#FFFFFF</span>
+                </div>
+                <span id="swatch-bg-color" class="w-7 h-7 rounded-full border border-slate-300 shadow-sm shrink-0" style="background-color:#FFFFFF" aria-hidden="true"></span>
+                <input id="bg-color-picker" type="color" value="#FFFFFF" class="sr-only" />
+              </label>
+
+              <label for="eye-outer-color" class="relative flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 cursor-pointer transition">
+                <div class="min-w-0">
+                  <span class="block text-[11px] font-medium text-slate-600">Outer Eye</span>
+                  <span id="hex-eye-outer" class="block text-[11px] font-mono text-slate-900 uppercase mt-0.5">#000000</span>
+                </div>
+                <span id="swatch-eye-outer" class="w-7 h-7 rounded-full border border-slate-300 shadow-sm shrink-0" style="background-color:#000000" aria-hidden="true"></span>
+                <input id="eye-outer-color" type="color" value="#000000" class="sr-only" />
+              </label>
+
+              <label for="eye-pupil-color" class="relative flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 cursor-pointer transition">
+                <div class="min-w-0">
+                  <span class="block text-[11px] font-medium text-slate-600">Inner Pupil</span>
+                  <span id="hex-eye-pupil" class="block text-[11px] font-mono text-slate-900 uppercase mt-0.5">#000000</span>
+                </div>
+                <span id="swatch-eye-pupil" class="w-7 h-7 rounded-full border border-slate-300 shadow-sm shrink-0" style="background-color:#000000" aria-hidden="true"></span>
+                <input id="eye-pupil-color" type="color" value="#000000" class="sr-only" />
+              </label>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-slate-200/80 bg-white flex items-center justify-between gap-3">
+        <button
+          id="reset-styles-btn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+        >
+          Reset to Defaults
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="cancel-modal-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            id="apply-modal-btn"
+            type="button"
+            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white shadow-sm transition active:scale-[0.98] cursor-pointer"
+          >
+            Save &amp; Apply to QR
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div
+    id="toast-banner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5"
+  >
+    <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="w-full border-t border-slate-200/70 bg-white/70 py-4 px-4 text-center text-[11px] text-slate-400">
+    100% Client-Side Generation • No tracking pixels, no external API calls, no redirect wrappers.
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * 1. Configuration & Presets
+       * ====================================================================== */
+      const CONFIG = Object.freeze({
+        DEFAULT_URL: 'https://github.com/taskheer96',
+        PREVIEW_QUIET_ZONE: 3,
+        EXPORT_QUIET_ZONE: 4,
+        MAIN_PREVIEW_PX: 600,
+        MODAL_PREVIEW_PX: 400,
+        SVG_EXPORT_PX: 1024,
+        PNG_EXPORT_PX: 2048,
+        MAX_LOGO_BYTES: 10 * 1024 * 1024,
+        MAX_RASTER_LOGO_PX: 1024,
+        TOAST_DURATION_MS: 2800,
+        MIN_CONTRAST_RATIO: 4.5,
+        SAMPLE_LOGO_DATA_URL: 'data:image/jpeg;base64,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ObqPoP5U2gAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigApyf6xfrTacn+sX60ADdR9B/Km05uo+g/lTaACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACnJ/rF+tNpyf6xfrQAN1H0H8qbTyrHBCk8D+VJsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbRTtj/3T+VGx/7p/KgBtFO2P/dP5UbH/un8qAG0U7Y/90/lRsf+6fyoAbTk/wBYv1o2P/dP5U5EYOpKnr6UAf/Z',
+        SAMPLE_LOGO_NAME: 'snack-brand-logo.jpg',
+      });
+
+      const ECC_DESCRIPTIONS = Object.freeze({
+        L: 'Low (L) recovers up to 7% damage — produces the cleanest, least dense pattern.',
+        M: 'Medium (M) recovers up to 15% damage — balanced density for digital screens.',
+        Q: 'Quartile (Q) recovers up to 25% damage — solid resilience for flyers & labels.',
+        H: 'High (H) recovers up to 30% surface damage — recommended for print & center logos.',
+      });
+
+      const DEFAULT_STYLE = Object.freeze({
+        bgColor: '#FFFFFF',
+        moduleColor: '#000000',
+        eyeOuterColor: '#000000',
+        eyePupilColor: '#000000',
+        eyeStyle: 'rounded',
+        moduleStyle: 'rounded',
+        logoDataUrl: null,
+        logoFileName: '',
+        logoShape: 'circle',
+        logoSizePercent: 22,
+        logoPadding: 1.6,
+        isCustomized: false,
+      });
+
+      const PRESETS = Object.freeze({
+        'snack-gold': {
+          name: 'Snack Gold',
+          bgColor: '#FFFFFF',
+          moduleColor: '#231709',
+          eyeOuterColor: '#231709',
+          eyePupilColor: '#EAA814',
+          eyeStyle: 'rounded',
+          moduleStyle: 'rounded',
+          logoShape: 'circle',
+        },
+        'classic-monolith': {
+          name: 'Classic Ink',
+          bgColor: '#FFFFFF',
+          moduleColor: '#000000',
+          eyeOuterColor: '#000000',
+          eyePupilColor: '#000000',
+          eyeStyle: 'square',
+          moduleStyle: 'square',
+          logoShape: 'circle',
+        },
+        'royal-indigo': {
+          name: 'Royal Indigo',
+          bgColor: '#F8FAFC',
+          moduleColor: '#1E1B4B',
+          eyeOuterColor: '#1E1B4B',
+          eyePupilColor: '#4F46E5',
+          eyeStyle: 'rounded',
+          moduleStyle: 'rounded',
+          logoShape: 'circle',
+        },
+        'emerald-mint': {
+          name: 'Botanical',
+          bgColor: '#F0FDF4',
+          moduleColor: '#064E3B',
+          eyeOuterColor: '#064E3B',
+          eyePupilColor: '#10B981',
+          eyeStyle: 'circle',
+          moduleStyle: 'dots',
+          logoShape: 'circle',
+        },
+        'espresso-cream': {
+          name: 'Espresso',
+          bgColor: '#FFFBEB',
+          moduleColor: '#2C1A12',
+          eyeOuterColor: '#2C1A12',
+          eyePupilColor: '#D97706',
+          eyeStyle: 'rounded',
+          moduleStyle: 'dots',
+          logoShape: 'circle',
+        },
+        'crimson-noir': {
+          name: 'Crimson',
+          bgColor: '#FFF1F2',
+          moduleColor: '#18181B',
+          eyeOuterColor: '#18181B',
+          eyePupilColor: '#E11D48',
+          eyeStyle: 'rounded',
+          moduleStyle: 'rounded',
+          logoShape: 'rounded',
+        },
+      });
+
+      /* =========================================================================
+       * 2. Application State
+       * ====================================================================== */
+      const state = {
+        eccLevel: 'H',
+        activeStyle: { ...DEFAULT_STYLE },
+        draftStyle: { ...DEFAULT_STYLE },
+        qrInstance: null,
+        activeLogoImage: null,
+        draftLogoImage: null,
+        popupDismissed: false,
+        popupShownOnce: false,
+        lastFocusedElement: null,
+        toastTimer: null,
+        copyLabelTimer: null,
+        svgClipCounter: 0,
+      };
+
+      /* =========================================================================
+       * 3. DOM Cache
+       * ====================================================================== */
+      const dom = {
+        urlInput: document.getElementById('url-input'),
+        clearUrlBtn: document.getElementById('clear-url-btn'),
+        eccHelperText: document.getElementById('ecc-helper-text'),
+        qrPreviewContainer: document.getElementById('qr-preview-container'),
+        matrixDimBadge: document.getElementById('matrix-dim-badge'),
+        encodedPayloadPill: document.getElementById('encoded-payload-pill'),
+        encodedStringDisplay: document.getElementById('encoded-string-display'),
+        ecBadge: document.getElementById('ec-badge'),
+        resetDefaultBtn: document.getElementById('reset-default-btn'),
+        testEndpointRow: document.getElementById('test-endpoint-row'),
+        testExternalLink: document.getElementById('test-external-link'),
+        copyUrlBtn: document.getElementById('copy-url-btn'),
+        copyBtnLabel: document.getElementById('copy-btn-label'),
+        downloadPngBtn: document.getElementById('download-png-btn'),
+        downloadSvgBtn: document.getElementById('download-svg-btn'),
+        toastBanner: document.getElementById('toast-banner'),
+        toastMessage: document.getElementById('toast-message'),
+        studioSwatchBody: document.getElementById('studio-swatch-body'),
+        studioSwatchPupil: document.getElementById('studio-swatch-pupil'),
+
+        // Popup & triggers
+        beautifyPopupCard: document.getElementById('beautify-popup-card'),
+        openFromPopupBtn: document.getElementById('open-from-popup-btn'),
+        dismissBeautifyPopupBtn: document.getElementById('dismiss-beautify-popup-btn'),
+        dismissPopupTextBtn: document.getElementById('dismiss-popup-text-btn'),
+        openBeautifyHeaderBtn: document.getElementById('open-beautify-header-btn'),
+        openBeautifyCardBtn: document.getElementById('open-beautify-card-btn'),
+        activeStyleBanner: document.getElementById('active-style-banner'),
+        activeStyleText: document.getElementById('active-style-text'),
+        quickResetStyleBtn: document.getElementById('quick-reset-style-btn'),
+
+        // Modal controls
+        beautifyModal: document.getElementById('beautify-modal'),
+        beautifyModalDialog: document.getElementById('beautify-modal-dialog'),
+        closeModalBtn: document.getElementById('close-modal-btn'),
+        cancelModalBtn: document.getElementById('cancel-modal-btn'),
+        applyModalBtn: document.getElementById('apply-modal-btn'),
+        resetStylesBtn: document.getElementById('reset-styles-btn'),
+        modalQrPreview: document.getElementById('modal-qr-preview'),
+        contrastBadge: document.getElementById('contrast-badge'),
+        logoDropzone: document.getElementById('logo-dropzone'),
+        logoFileInput: document.getElementById('logo-file-input'),
+        loadSampleLogoBtn: document.getElementById('load-sample-logo-btn'),
+        modalLogoActivePill: document.getElementById('modal-logo-active-pill'),
+        modalLogoThumbnail: document.getElementById('modal-logo-thumbnail'),
+        modalLogoFilename: document.getElementById('modal-logo-filename'),
+        removeLogoBtn: document.getElementById('remove-logo-btn'),
+        logoSizeSlider: document.getElementById('logo-size-slider'),
+        logoSizeVal: document.getElementById('logo-size-val'),
+        eyeOuterColorInput: document.getElementById('eye-outer-color'),
+        eyePupilColorInput: document.getElementById('eye-pupil-color'),
+        moduleBodyColorInput: document.getElementById('module-body-color'),
+        bgColorPicker: document.getElementById('bg-color-picker'),
+        hexModuleBody: document.getElementById('hex-module-body'),
+        hexBgColor: document.getElementById('hex-bg-color'),
+        hexEyeOuter: document.getElementById('hex-eye-outer'),
+        hexEyePupil: document.getElementById('hex-eye-pupil'),
+        swatchModuleBody: document.getElementById('swatch-module-body'),
+        swatchBgColor: document.getElementById('swatch-bg-color'),
+        swatchEyeOuter: document.getElementById('swatch-eye-outer'),
+        swatchEyePupil: document.getElementById('swatch-eye-pupil'),
+      };
+
+      /* =========================================================================
+       * 4. Pure Utility, Contrast & Geometry Helpers
+       * ====================================================================== */
+      function cloneStyle(style) {
+        return { ...style };
+      }
+
+      function escapeXmlAttr(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function sanitizeFilename(rawText) {
+        const cleaned = String(rawText)
+          .replace(/^https?:\/\//i, '')
+          .replace(/[^a-zA-Z0-9.-]/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return cleaned || 'qr-code';
+      }
+
+      function buildSafeHref(rawText) {
+        const trimmed = rawText.trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return '#';
+        return `http://${trimmed}`;
+      }
+
+      function getRelativeLuminance(hex) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        const toLinear = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      }
+
+      function getContrastRatio(hexA, hexB) {
+        const lumA = getRelativeLuminance(hexA);
+        const lumB = getRelativeLuminance(hexB);
+        const lighter = Math.max(lumA, lumB);
+        const darker = Math.min(lumA, lumB);
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      function getEffectivePayload() {
+        return dom.urlInput.value.trim() || CONFIG.DEFAULT_URL;
+      }
+
+      function getFinderEyeOrigins(moduleCount) {
+        return [
+          [0, 0],
+          [0, moduleCount - 7],
+          [moduleCount - 7, 0],
+        ];
+      }
+
+      function isFinderPatternModule(row, col, moduleCount) {
+        return (
+          (row < 7 && col < 7) ||
+          (row < 7 && col >= moduleCount - 7) ||
+          (row >= moduleCount - 7 && col < 7)
+        );
+      }
+
+      function isInLogoClearingZone(row, col, moduleCount, quietZone, cfg) {
+        if (!cfg.logoDataUrl) return false;
+        const totalModules = moduleCount + quietZone * 2;
+        const logoTotalMod = totalModules * (cfg.logoSizePercent / 100) + cfg.logoPadding * 1.5;
+        const radiusMod = logoTotalMod / 2;
+
+        const centerMod = (moduleCount - 1) / 2;
+        const dx = col - centerMod;
+        const dy = row - centerMod;
+
+        if (cfg.logoShape === 'circle') {
+          return Math.hypot(dx, dy) <= radiusMod;
+        }
+        return Math.abs(dx) <= radiusMod && Math.abs(dy) <= radiusMod;
+      }
+
+      function getLogoGeometry(pixelSize, cellSize, cfg) {
+        const center = pixelSize / 2;
+        const logoDim = pixelSize * (cfg.logoSizePercent / 100);
+        const badgeDim = logoDim + cfg.logoPadding * 2 * cellSize;
+        const borderWidth = Math.max(2, cellSize * 0.28);
+        return { center, logoDim, badgeDim, borderWidth };
+      }
+
+      /**
+       * Shared finder-eye layer descriptors consumed by both SVG and Canvas renderers.
+       */
+      function getEyeLayers(cellSize, cfg) {
+        if (cfg.eyeStyle === 'circle') {
+          return {
+            kind: 'circle',
+            layers: [
+              { r: 3.5 * cellSize, fill: cfg.eyeOuterColor },
+              { r: 2.5 * cellSize, fill: cfg.bgColor },
+              { r: 1.5 * cellSize, fill: cfg.eyePupilColor },
+            ],
+          };
+        }
+        const isRounded = cfg.eyeStyle === 'rounded';
+        return {
+          kind: 'rect',
+          layers: [
+            { offset: 0, size: 7 * cellSize, radius: isRounded ? 1.8 * cellSize : 0, fill: cfg.eyeOuterColor },
+            { offset: cellSize, size: 5 * cellSize, radius: isRounded ? 1.2 * cellSize : 0, fill: cfg.bgColor },
+            { offset: 2 * cellSize, size: 3 * cellSize, radius: isRounded ? 0.9 * cellSize : 0, fill: cfg.eyePupilColor },
+          ],
+        };
+      }
+
+      function getMatchingPresetKey(cfg) {
+        return Object.keys(PRESETS).find((key) => {
+          const p = PRESETS[key];
+          return (
+            p.bgColor.toUpperCase() === cfg.bgColor.toUpperCase() &&
+            p.moduleColor.toUpperCase() === cfg.moduleColor.toUpperCase() &&
+            p.eyeOuterColor.toUpperCase() === cfg.eyeOuterColor.toUpperCase() &&
+            p.eyePupilColor.toUpperCase() === cfg.eyePupilColor.toUpperCase() &&
+            p.eyeStyle === cfg.eyeStyle &&
+            p.moduleStyle === cfg.moduleStyle
+          );
+        }) || null;
+      }
+
+      function showToast(message) {
+        dom.toastMessage.textContent = message;
+        dom.toastBanner.classList.remove('translate-y-20', 'opacity-0');
+        dom.toastBanner.classList.add('translate-y-0', 'opacity-100');
+
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          dom.toastBanner.classList.remove('translate-y-0', 'opacity-100');
+          dom.toastBanner.classList.add('translate-y-20', 'opacity-0');
+        }, CONFIG.TOAST_DURATION_MS);
+      }
+
+      /* =========================================================================
+       * 5. Vector SVG & High-Res Canvas Renderers
+       * ====================================================================== */
+      function buildStyledSvgString(qr, quietZone, cfg, pixelSize) {
+        const moduleCount = qr.getModuleCount();
+        const totalModules = moduleCount + quietZone * 2;
+        const cellSize = pixelSize / totalModules;
+
+        const bg = escapeXmlAttr(cfg.bgColor);
+        const moduleColor = escapeXmlAttr(cfg.moduleColor);
+        const eyeOuterColor = escapeXmlAttr(cfg.eyeOuterColor);
+
+        const parts = [
+          `<?xml version="1.0" encoding="UTF-8"?>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${pixelSize} ${pixelSize}" width="${pixelSize}" height="${pixelSize}">`,
+          `  <rect width="100%" height="100%" fill="${bg}"/>`,
+          `  <g fill="${moduleColor}">`,
+        ];
+
+        // 1. Regular QR Modules
+        for (let row = 0; row < moduleCount; row++) {
+          for (let col = 0; col < moduleCount; col++) {
+            if (isFinderPatternModule(row, col, moduleCount)) continue;
+            if (isInLogoClearingZone(row, col, moduleCount, quietZone, cfg)) continue;
+            if (!qr.isDark(row, col)) continue;
+
+            const x = (col + quietZone) * cellSize;
+            const y = (row + quietZone) * cellSize;
+
+            if (cfg.moduleStyle === 'dots') {
+              const cx = (x + cellSize / 2).toFixed(2);
+              const cy = (y + cellSize / 2).toFixed(2);
+              const r = (cellSize * 0.44).toFixed(2);
+              parts.push(`    <circle cx="${cx}" cy="${cy}" r="${r}"/>`);
+            } else if (cfg.moduleStyle === 'rounded') {
+              const rad = (cellSize * 0.36).toFixed(2);
+              parts.push(`    <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${cellSize.toFixed(2)}" height="${cellSize.toFixed(2)}" rx="${rad}" ry="${rad}"/>`);
+            } else {
+              parts.push(`    <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${cellSize.toFixed(2)}" height="${cellSize.toFixed(2)}"/>`);
+            }
+          }
+        }
+        parts.push(`  </g>`);
+
+        // 2. Corner Finder Patterns (Eyes)
+        const eyeDescriptor = getEyeLayers(cellSize, cfg);
+        getFinderEyeOrigins(moduleCount).forEach(([er, ec]) => {
+          const ex = (ec + quietZone) * cellSize;
+          const ey = (er + quietZone) * cellSize;
+
+          if (eyeDescriptor.kind === 'circle') {
+            const cx = (ex + 3.5 * cellSize).toFixed(2);
+            const cy = (ey + 3.5 * cellSize).toFixed(2);
+            eyeDescriptor.layers.forEach(({ r, fill }) => {
+              parts.push(`  <circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="${escapeXmlAttr(fill)}"/>`);
+            });
+            return;
+          }
+
+          eyeDescriptor.layers.forEach(({ offset, size, radius, fill }) => {
+            const rxAttr = radius > 0 ? ` rx="${radius.toFixed(2)}" ry="${radius.toFixed(2)}"` : '';
+            parts.push(`  <rect x="${(ex + offset).toFixed(2)}" y="${(ey + offset).toFixed(2)}" width="${size.toFixed(2)}" height="${size.toFixed(2)}"${rxAttr} fill="${escapeXmlAttr(fill)}"/>`);
+          });
+        });
+
+        // 3. Center Logo Badge
+        if (cfg.logoDataUrl) {
+          const { center, logoDim, badgeDim, borderWidth } = getLogoGeometry(pixelSize, cellSize, cfg);
+          const safeHref = escapeXmlAttr(cfg.logoDataUrl);
+          const clipId = `qr-logo-clip-${++state.svgClipCounter}`;
+          const logoOrigin = (center - logoDim / 2).toFixed(2);
+          const badgeOrigin = (center - badgeDim / 2).toFixed(2);
+          const imageHrefAttrs = `href="${safeHref}" xlink:href="${safeHref}"`;
+
+          if (cfg.logoShape === 'circle') {
+            const badgeR = (badgeDim / 2).toFixed(2);
+            const logoR = (logoDim / 2).toFixed(2);
+            parts.push(`  <circle cx="${center.toFixed(2)}" cy="${center.toFixed(2)}" r="${badgeR}" fill="${bg}" stroke="${eyeOuterColor}" stroke-width="${borderWidth.toFixed(2)}"/>`);
+            parts.push(`  <defs><clipPath id="${clipId}"><circle cx="${center.toFixed(2)}" cy="${center.toFixed(2)}" r="${logoR}"/></clipPath></defs>`);
+            parts.push(`  <image ${imageHrefAttrs} x="${logoOrigin}" y="${logoOrigin}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet"/>`);
+          } else {
+            const badgeRx = cfg.logoShape === 'rounded' ? ` rx="${(badgeDim * 0.2).toFixed(2)}"` : '';
+            const logoRx = cfg.logoShape === 'rounded' ? ` rx="${(logoDim * 0.18).toFixed(2)}"` : '';
+            parts.push(`  <rect x="${badgeOrigin}" y="${badgeOrigin}" width="${badgeDim.toFixed(2)}" height="${badgeDim.toFixed(2)}"${badgeRx} fill="${bg}" stroke="${eyeOuterColor}" stroke-width="${borderWidth.toFixed(2)}"/>`);
+            if (cfg.logoShape === 'rounded') {
+              parts.push(`  <defs><clipPath id="${clipId}"><rect x="${logoOrigin}" y="${logoOrigin}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}"${logoRx}/></clipPath></defs>`);
+              parts.push(`  <image ${imageHrefAttrs} x="${logoOrigin}" y="${logoOrigin}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid meet"/>`);
+            } else {
+              parts.push(`  <image ${imageHrefAttrs} x="${logoOrigin}" y="${logoOrigin}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" preserveAspectRatio="xMidYMid meet"/>`);
+            }
+          }
+        }
+
+        parts.push(`</svg>`);
+        return parts.join('\n');
+      }
+
+      function traceRoundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        if (radius > 0 && typeof ctx.roundRect === 'function') {
+          ctx.roundRect(x, y, width, height, radius);
+        } else {
+          ctx.rect(x, y, width, height);
+        }
+      }
+
+      function drawStyledCanvas(canvas, qr, quietZone, cfg, logoImage, targetSize) {
+        const moduleCount = qr.getModuleCount();
+        const totalModules = moduleCount + quietZone * 2;
+        const cellSize = Math.floor(targetSize / totalModules);
+        const exactSize = cellSize * totalModules;
+
+        canvas.width = exactSize;
+        canvas.height = exactSize;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+
+        // 1. Background
+        ctx.fillStyle = cfg.bgColor;
+        ctx.fillRect(0, 0, exactSize, exactSize);
+
+        // 2. Regular QR Modules
+        ctx.fillStyle = cfg.moduleColor;
+        for (let row = 0; row < moduleCount; row++) {
+          for (let col = 0; col < moduleCount; col++) {
+            if (isFinderPatternModule(row, col, moduleCount)) continue;
+            if (isInLogoClearingZone(row, col, moduleCount, quietZone, cfg)) continue;
+            if (!qr.isDark(row, col)) continue;
+
+            const x = (col + quietZone) * cellSize;
+            const y = (row + quietZone) * cellSize;
+
+            if (cfg.moduleStyle === 'dots') {
+              ctx.beginPath();
+              ctx.arc(x + cellSize / 2, y + cellSize / 2, cellSize * 0.44, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (cfg.moduleStyle === 'rounded') {
+              traceRoundedRect(ctx, x, y, cellSize, cellSize, cellSize * 0.36);
+              ctx.fill();
+            } else {
+              ctx.fillRect(x, y, cellSize, cellSize);
+            }
+          }
+        }
+
+        // 3. Corner Finder Patterns (Eyes)
+        const eyeDescriptor = getEyeLayers(cellSize, cfg);
+        getFinderEyeOrigins(moduleCount).forEach(([er, ec]) => {
+          const ex = (ec + quietZone) * cellSize;
+          const ey = (er + quietZone) * cellSize;
+
+          if (eyeDescriptor.kind === 'circle') {
+            const cx = ex + 3.5 * cellSize;
+            const cy = ey + 3.5 * cellSize;
+            eyeDescriptor.layers.forEach(({ r, fill }) => {
+              ctx.fillStyle = fill;
+              ctx.beginPath();
+              ctx.arc(cx, cy, r, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            return;
+          }
+
+          eyeDescriptor.layers.forEach(({ offset, size, radius, fill }) => {
+            ctx.fillStyle = fill;
+            traceRoundedRect(ctx, ex + offset, ey + offset, size, size, radius);
+            ctx.fill();
+          });
+        });
+
+        // 4. Center Logo Badge (aspect-ratio-preserving containment)
+        if (cfg.logoDataUrl && logoImage && logoImage.complete) {
+          const naturalW = logoImage.naturalWidth || logoImage.width;
+          const naturalH = logoImage.naturalHeight || logoImage.height;
+          const { center, logoDim, badgeDim, borderWidth } = getLogoGeometry(exactSize, cellSize, cfg);
+          const badgeOrigin = center - badgeDim / 2;
+          const logoOrigin = center - logoDim / 2;
+
+          ctx.fillStyle = cfg.bgColor;
+          ctx.strokeStyle = cfg.eyeOuterColor;
+          ctx.lineWidth = Math.max(3, borderWidth);
+
+          if (cfg.logoShape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(center, center, badgeDim / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(center, center, logoDim / 2, 0, Math.PI * 2);
+            ctx.clip();
+          } else {
+            const badgeRad = cfg.logoShape === 'rounded' ? badgeDim * 0.2 : 0;
+            const logoRad = cfg.logoShape === 'rounded' ? logoDim * 0.18 : 0;
+
+            traceRoundedRect(ctx, badgeOrigin, badgeOrigin, badgeDim, badgeDim, badgeRad);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.save();
+            traceRoundedRect(ctx, logoOrigin, logoOrigin, logoDim, logoDim, logoRad);
+            ctx.clip();
+          }
+
+          const iw = naturalW > 0 ? naturalW : logoDim;
+          const ih = naturalH > 0 ? naturalH : logoDim;
+          const scale = Math.min(logoDim / iw, logoDim / ih);
+          const drawW = iw * scale;
+          const drawH = ih * scale;
+          ctx.drawImage(logoImage, center - drawW / 2, center - drawH / 2, drawW, drawH);
+          ctx.restore();
+        }
+
+        return exactSize;
+      }
+
+      /* =========================================================================
+       * 6. QR Generation & UI Synchronization
+       * ====================================================================== */
+      function buildQrMatrix(payload, eccLevel) {
+        if (typeof qrcode !== 'function') {
+          throw new Error('QR engine failed to load. Check internet connection and reload.');
+        }
+        if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+          qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+        }
+        const qr = qrcode(0, eccLevel);
+        qr.addData(payload, 'Byte');
+        qr.make();
+        return qr;
+      }
+
+      function renderSvgIntoContainer(container, qr, cfg, pixelSize) {
+        container.innerHTML = buildStyledSvgString(qr, CONFIG.PREVIEW_QUIET_ZONE, cfg, pixelSize);
+        const svg = container.querySelector('svg');
+        if (svg) {
+          svg.removeAttribute('width');
+          svg.removeAttribute('height');
+          svg.classList.add('w-full', 'h-full', 'block');
+        }
+      }
+
+      function syncEccButtons() {
+        document.querySelectorAll('.ecc-seg-btn').forEach((btn) => {
+          const isSelected = btn.getAttribute('data-ecc') === state.eccLevel;
+          btn.setAttribute('aria-checked', String(isSelected));
+          btn.classList.toggle('bg-white', isSelected);
+          btn.classList.toggle('text-slate-900', isSelected);
+          btn.classList.toggle('shadow-sm', isSelected);
+          btn.classList.toggle('ring-1', isSelected);
+          btn.classList.toggle('ring-slate-900/5', isSelected);
+          btn.classList.toggle('text-slate-500', !isSelected);
+          btn.classList.toggle('hover:text-slate-800', !isSelected);
+        });
+        dom.eccHelperText.textContent = ECC_DESCRIPTIONS[state.eccLevel] || ECC_DESCRIPTIONS.H;
+      }
+
+      function renderMainQr() {
+        const userInputValue = dom.urlInput.value.trim();
+        const rawText = userInputValue || CONFIG.DEFAULT_URL;
+
+        if (state.activeStyle.logoDataUrl && state.eccLevel !== 'H') {
+          state.eccLevel = 'H';
+        }
+        syncEccButtons();
+
+        try {
+          const qr = buildQrMatrix(rawText, state.eccLevel);
+          state.qrInstance = qr;
+          renderSvgIntoContainer(dom.qrPreviewContainer, qr, state.activeStyle, CONFIG.MAIN_PREVIEW_PX);
+
+          const count = qr.getModuleCount();
+          dom.matrixDimBadge.textContent = `${count}×${count}`;
+          dom.ecBadge.textContent = `ECC: ${state.eccLevel}`;
+
+          // Show Raw Encoded String & browser test link only when user enters text
+          const hasUserInput = userInputValue.length > 0;
+          dom.clearUrlBtn.classList.toggle('hidden', !hasUserInput);
+          dom.resetDefaultBtn.classList.toggle('hidden', !hasUserInput);
+
+          if (hasUserInput) {
+            dom.encodedPayloadPill.classList.remove('hidden');
+            dom.encodedStringDisplay.textContent = userInputValue;
+
+            dom.testEndpointRow.classList.remove('hidden');
+            dom.testExternalLink.href = buildSafeHref(userInputValue);
+            dom.testExternalLink.querySelector('span').textContent = `Open ${userInputValue}`;
+          } else {
+            dom.encodedPayloadPill.classList.add('hidden');
+            dom.encodedStringDisplay.textContent = '';
+
+            dom.testEndpointRow.classList.add('hidden');
+            dom.testExternalLink.href = '#';
+            dom.testExternalLink.querySelector('span').textContent = '';
+          }
+
+          // Update card swatches & active banner
+          dom.studioSwatchBody.style.backgroundColor = state.activeStyle.moduleColor;
+          dom.studioSwatchPupil.style.backgroundColor = state.activeStyle.eyePupilColor;
+
+          const hasCustomVisuals = state.activeStyle.isCustomized || Boolean(state.activeStyle.logoDataUrl);
+          dom.activeStyleBanner.classList.toggle('hidden', !hasCustomVisuals);
+          if (hasCustomVisuals) {
+            dom.activeStyleText.textContent = state.activeStyle.logoDataUrl
+              ? 'Logo & Custom Theme Active'
+              : 'Custom Theme Active';
+          }
+        } catch (err) {
+          console.error('QR generation error:', err);
+          state.qrInstance = null;
+          renderQrError(dom.qrPreviewContainer);
+        }
+      }
+
+      function renderQrError(container) {
+        const message = typeof qrcode !== 'function'
+          ? 'QR engine unavailable offline. Reload with an internet connection.'
+          : 'Payload too dense for current settings. Lower ECC or shorten the destination URL.';
+        container.innerHTML = `
+          <div class="text-center p-4 text-xs text-rose-600 bg-rose-50 rounded-xl border border-rose-200">
+            ${escapeXmlAttr(message)}
+          </div>
+        `;
+      }
+
+      function renderModalPreview() {
+        const rawText = getEffectivePayload();
+        const eccLevel = state.draftStyle.logoDataUrl ? 'H' : state.eccLevel;
+
+        try {
+          const qr = buildQrMatrix(rawText, eccLevel);
+          renderSvgIntoContainer(dom.modalQrPreview, qr, state.draftStyle, CONFIG.MODAL_PREVIEW_PX);
+        } catch (err) {
+          console.error('Modal preview error:', err);
+          renderQrError(dom.modalQrPreview);
+        }
+      }
+
+      function updateContrastIndicator(cfg) {
+        const ratio = getContrastRatio(cfg.moduleColor, cfg.bgColor);
+        const formatted = `${ratio.toFixed(1)}:1`;
+        const isSafe = ratio >= CONFIG.MIN_CONTRAST_RATIO;
+
+        dom.contrastBadge.textContent = isSafe ? `${formatted} • Optimal` : `${formatted} • Low Contrast`;
+        dom.contrastBadge.classList.toggle('bg-emerald-50', isSafe);
+        dom.contrastBadge.classList.toggle('text-emerald-700', isSafe);
+        dom.contrastBadge.classList.toggle('border-emerald-200/80', isSafe);
+
+        dom.contrastBadge.classList.toggle('bg-amber-50', !isSafe);
+        dom.contrastBadge.classList.toggle('text-amber-700', !isSafe);
+        dom.contrastBadge.classList.toggle('border-amber-200/80', !isSafe);
+      }
+
+      function syncModalControlsFromDraft() {
+        const cfg = state.draftStyle;
+
+        dom.eyeOuterColorInput.value = cfg.eyeOuterColor;
+        dom.eyePupilColorInput.value = cfg.eyePupilColor;
+        dom.moduleBodyColorInput.value = cfg.moduleColor;
+        dom.bgColorPicker.value = cfg.bgColor;
+
+        dom.hexEyeOuter.textContent = cfg.eyeOuterColor.toUpperCase();
+        dom.hexEyePupil.textContent = cfg.eyePupilColor.toUpperCase();
+        dom.hexModuleBody.textContent = cfg.moduleColor.toUpperCase();
+        dom.hexBgColor.textContent = cfg.bgColor.toUpperCase();
+
+        dom.swatchEyeOuter.style.backgroundColor = cfg.eyeOuterColor;
+        dom.swatchEyePupil.style.backgroundColor = cfg.eyePupilColor;
+        dom.swatchModuleBody.style.backgroundColor = cfg.moduleColor;
+        dom.swatchBgColor.style.backgroundColor = cfg.bgColor;
+
+        dom.logoSizeSlider.value = String(cfg.logoSizePercent);
+        dom.logoSizeVal.textContent = `${cfg.logoSizePercent}%`;
+
+        updateContrastIndicator(cfg);
+
+        if (cfg.logoDataUrl) {
+          dom.modalLogoActivePill.classList.remove('hidden');
+          dom.modalLogoThumbnail.src = cfg.logoDataUrl;
+          dom.modalLogoFilename.textContent = cfg.logoFileName || 'Business Logo';
+        } else {
+          dom.modalLogoActivePill.classList.add('hidden');
+          dom.modalLogoThumbnail.removeAttribute('src');
+          dom.modalLogoFilename.textContent = '';
+        }
+
+        const syncCardChoiceButtons = (selector, attrName, selectedVal) => {
+          document.querySelectorAll(selector).forEach((btn) => {
+            const active = btn.getAttribute(attrName) === selectedVal;
+            btn.classList.toggle('border-slate-900', active);
+            btn.classList.toggle('ring-1', active);
+            btn.classList.toggle('ring-slate-900', active);
+            btn.classList.toggle('text-slate-900', active);
+            btn.classList.toggle('border-slate-200', !active);
+            btn.classList.toggle('text-slate-600', !active);
+          });
+        };
+
+        syncCardChoiceButtons('.eye-style-btn', 'data-eye-style', cfg.eyeStyle);
+        syncCardChoiceButtons('.module-style-btn', 'data-module-style', cfg.moduleStyle);
+
+        const activePresetKey = getMatchingPresetKey(cfg);
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-preset') === activePresetKey;
+          btn.classList.toggle('border-slate-900', active);
+          btn.classList.toggle('ring-1', active);
+          btn.classList.toggle('ring-slate-900', active);
+          btn.classList.toggle('border-slate-200', !active);
+        });
+
+        document.querySelectorAll('.logo-shape-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-shape') === cfg.logoShape;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('text-slate-900', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-slate-500', !active);
+          btn.classList.toggle('hover:text-slate-800', !active);
+        });
+      }
+
+      /* =========================================================================
+       * 7. Popup & Modal Lifecycle
+       * ====================================================================== */
+      function hideBeautifyPopup() {
+        state.popupDismissed = true;
+        dom.beautifyPopupCard.classList.remove('translate-y-0', 'opacity-100');
+        dom.beautifyPopupCard.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+          dom.beautifyPopupCard.classList.add('hidden');
+        }, 250);
+      }
+
+      function showBeautifyPopup() {
+        if (state.popupDismissed || state.popupShownOnce) return;
+        state.popupShownOnce = true;
+        dom.beautifyPopupCard.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          dom.beautifyPopupCard.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+          dom.beautifyPopupCard.classList.add('translate-y-0', 'opacity-100');
+        });
+      }
+
+      function openBeautifyModal() {
+        state.lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        hideBeautifyPopup();
+        state.draftStyle = cloneStyle(state.activeStyle);
+        state.draftLogoImage = state.activeLogoImage;
+
+        syncModalControlsFromDraft();
+        renderModalPreview();
+
+        document.body.classList.add('overflow-hidden');
+        dom.beautifyModal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          dom.beautifyModal.classList.remove('opacity-0');
+          dom.beautifyModalDialog.classList.remove('scale-95');
+          dom.beautifyModalDialog.classList.add('scale-100');
+          dom.closeModalBtn.focus();
+        });
+      }
+
+      function closeBeautifyModal() {
+        dom.beautifyModal.classList.add('opacity-0');
+        dom.beautifyModalDialog.classList.remove('scale-100');
+        dom.beautifyModalDialog.classList.add('scale-95');
+        document.body.classList.remove('overflow-hidden');
+        setTimeout(() => {
+          dom.beautifyModal.classList.add('hidden');
+          if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === 'function') {
+            state.lastFocusedElement.focus();
+            state.lastFocusedElement = null;
+          }
+        }, 200);
+      }
+
+      function commitDraftStyles() {
+        state.activeStyle = cloneStyle(state.draftStyle);
+        state.activeLogoImage = state.draftLogoImage;
+        closeBeautifyModal();
+        renderMainQr();
+        showToast('Styles & logo applied to QR code');
+      }
+
+      /* =========================================================================
+       * 8. Logo Loading, Presets & Exports
+       * ====================================================================== */
+      function optimizeRasterLogoIfNeeded(img, originalDataUrl, mimeType) {
+        if (mimeType === 'image/svg+xml') return originalDataUrl;
+        const maxDim = Math.max(img.naturalWidth || 0, img.naturalHeight || 0);
+        if (maxDim <= CONFIG.MAX_RASTER_LOGO_PX || maxDim === 0) return originalDataUrl;
+
+        const scale = CONFIG.MAX_RASTER_LOGO_PX / maxDim;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png');
+      }
+
+      function setDraftLogo(dataUrl, fileName, mimeType = '') {
+        const img = new Image();
+        img.onload = () => {
+          const normalizedUrl = optimizeRasterLogoIfNeeded(img, dataUrl, mimeType);
+          const finalize = (finalImg, finalUrl) => {
+            state.draftLogoImage = finalImg;
+            state.draftStyle.logoDataUrl = finalUrl;
+            state.draftStyle.logoFileName = fileName;
+            state.draftStyle.isCustomized = true;
+
+            syncModalControlsFromDraft();
+            renderModalPreview();
+            showToast('Logo inserted (High ECC enabled for reliable scanning)');
+          };
+
+          if (normalizedUrl !== dataUrl) {
+            const resizedImg = new Image();
+            resizedImg.onload = () => finalize(resizedImg, normalizedUrl);
+            resizedImg.onerror = () => finalize(img, dataUrl);
+            resizedImg.src = normalizedUrl;
+            return;
+          }
+          finalize(img, dataUrl);
+        };
+        img.onerror = () => {
+          showToast('Unable to load the selected image file');
+        };
+        img.src = dataUrl;
+      }
+
+      function removeDraftLogo() {
+        state.draftStyle.logoDataUrl = null;
+        state.draftStyle.logoFileName = '';
+        state.draftLogoImage = null;
+        dom.logoFileInput.value = '';
+        syncModalControlsFromDraft();
+        renderModalPreview();
+        showToast('Logo removed');
+      }
+
+      function processLogoFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file (PNG, JPG, SVG, WebP)');
+          return;
+        }
+        if (file.size > CONFIG.MAX_LOGO_BYTES) {
+          showToast('Image is too large (max 10 MB)');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          if (typeof event.target?.result === 'string') {
+            setDraftLogo(event.target.result, file.name, file.type);
+          }
+        };
+        reader.onerror = () => showToast('Failed to read image file');
+        reader.readAsDataURL(file);
+      }
+
+      function loadSampleSnackLogo() {
+        applyPresetToDraft('snack-gold');
+        setDraftLogo(CONFIG.SAMPLE_LOGO_DATA_URL, CONFIG.SAMPLE_LOGO_NAME);
+      }
+
+      function applyPresetToDraft(presetKey) {
+        const preset = PRESETS[presetKey];
+        if (!preset) return;
+
+        Object.assign(state.draftStyle, {
+          bgColor: preset.bgColor,
+          moduleColor: preset.moduleColor,
+          eyeOuterColor: preset.eyeOuterColor,
+          eyePupilColor: preset.eyePupilColor,
+          eyeStyle: preset.eyeStyle,
+          moduleStyle: preset.moduleStyle,
+          logoShape: preset.logoShape,
+          isCustomized: true,
+        });
+
+        syncModalControlsFromDraft();
+        renderModalPreview();
+        showToast(`Applied theme: ${preset.name}`);
+      }
+
+      function resetAllStyles(targetDraftOnly) {
+        if (targetDraftOnly) {
+          state.draftStyle = cloneStyle(DEFAULT_STYLE);
+          state.draftLogoImage = null;
+          dom.logoFileInput.value = '';
+          syncModalControlsFromDraft();
+          renderModalPreview();
+          showToast('Reset preview styles to defaults');
+          return;
+        }
+
+        state.activeStyle = cloneStyle(DEFAULT_STYLE);
+        state.draftStyle = cloneStyle(DEFAULT_STYLE);
+        state.activeLogoImage = null;
+        state.draftLogoImage = null;
+        dom.logoFileInput.value = '';
+        renderMainQr();
+        showToast('Reset QR code to standard style');
+      }
+
+      function triggerDownload(filename, href) {
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = href;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      function downloadHighResPng() {
+        if (!state.qrInstance) {
+          showToast('Generate a valid QR code before exporting');
+          return;
+        }
+
+        const canvas = document.createElement('canvas');
+        const exactSize = drawStyledCanvas(
+          canvas,
+          state.qrInstance,
+          CONFIG.EXPORT_QUIET_ZONE,
+          state.activeStyle,
+          state.activeLogoImage,
+          CONFIG.PNG_EXPORT_PX
+        );
+
+        const safeName = sanitizeFilename(getEffectivePayload());
+        try {
+          triggerDownload(`styled-qr-${safeName}.png`, canvas.toDataURL('image/png'));
+          showToast(`Downloaded crisp ${exactSize}×${exactSize}px PNG`);
+        } catch (err) {
+          console.error('PNG export error:', err);
+          showToast('Unable to export PNG due to cross-origin image restrictions');
+        }
+      }
+
+      function downloadVectorSvg() {
+        if (!state.qrInstance) {
+          showToast('Generate a valid QR code before exporting');
+          return;
+        }
+
+        const svgContent = buildStyledSvgString(
+          state.qrInstance,
+          CONFIG.EXPORT_QUIET_ZONE,
+          state.activeStyle,
+          CONFIG.SVG_EXPORT_PX
+        );
+        const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const safeName = sanitizeFilename(getEffectivePayload());
+
+        triggerDownload(`styled-qr-${safeName}.svg`, url);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded print-ready vector SVG');
+      }
+
+      async function copyPayloadToClipboard() {
+        const textToCopy = getEffectivePayload();
+
+        const markCopied = () => {
+          dom.copyBtnLabel.textContent = 'Copied!';
+          showToast(`Copied "${textToCopy}" to clipboard`);
+          if (state.copyLabelTimer) clearTimeout(state.copyLabelTimer);
+          state.copyLabelTimer = setTimeout(() => {
+            dom.copyBtnLabel.textContent = 'Copy';
+          }, 2000);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(textToCopy);
+            markCopied();
+            return;
+          } catch {
+            // Fall through to execCommand fallback
+          }
+        }
+
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = textToCopy;
+        tempTextarea.setAttribute('readonly', '');
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.opacity = '0';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+
+        try {
+          document.execCommand('copy');
+          markCopied();
+        } catch {
+          showToast('Unable to copy automatically');
+        } finally {
+          document.body.removeChild(tempTextarea);
+        }
+      }
+
+      /* =========================================================================
+       * 9. Event Binding & Initialization
+       * ====================================================================== */
+      function bindEvents() {
+        // Primary URL controls
+        dom.urlInput.addEventListener('input', () => {
+          renderMainQr();
+          if (dom.urlInput.value.trim().length > 0) {
+            showBeautifyPopup();
+          }
+        });
+
+        const clearUrl = () => {
+          dom.urlInput.value = '';
+          dom.urlInput.focus();
+          renderMainQr();
+        };
+
+        dom.clearUrlBtn.addEventListener('click', clearUrl);
+        dom.resetDefaultBtn.addEventListener('click', () => {
+          clearUrl();
+          showToast('Input cleared');
+        });
+
+        // ECC segmented radio control
+        document.querySelectorAll('.ecc-seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const level = btn.getAttribute('data-ecc');
+            if (!level) return;
+            if (state.activeStyle.logoDataUrl && level !== 'H') {
+              showToast('High (H) is required when a center logo is active');
+              return;
+            }
+            state.eccLevel = level;
+            renderMainQr();
+          });
+        });
+
+        dom.copyUrlBtn.addEventListener('click', copyPayloadToClipboard);
+        dom.downloadPngBtn.addEventListener('click', downloadHighResPng);
+        dom.downloadSvgBtn.addEventListener('click', downloadVectorSvg);
+        dom.quickResetStyleBtn.addEventListener('click', () => resetAllStyles(false));
+
+        // Popup & modal triggers
+        dom.dismissBeautifyPopupBtn.addEventListener('click', hideBeautifyPopup);
+        dom.dismissPopupTextBtn.addEventListener('click', hideBeautifyPopup);
+        dom.openFromPopupBtn.addEventListener('click', openBeautifyModal);
+        dom.openBeautifyHeaderBtn.addEventListener('click', openBeautifyModal);
+        dom.openBeautifyCardBtn.addEventListener('click', openBeautifyModal);
+
+        dom.closeModalBtn.addEventListener('click', closeBeautifyModal);
+        dom.cancelModalBtn.addEventListener('click', closeBeautifyModal);
+        dom.applyModalBtn.addEventListener('click', commitDraftStyles);
+        dom.resetStylesBtn.addEventListener('click', () => resetAllStyles(true));
+
+        dom.beautifyModal.addEventListener('click', (e) => {
+          if (e.target === dom.beautifyModal) {
+            closeBeautifyModal();
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          if (!dom.beautifyModal.classList.contains('hidden')) {
+            closeBeautifyModal();
+          } else if (!dom.beautifyPopupCard.classList.contains('hidden')) {
+            hideBeautifyPopup();
+          }
+        });
+
+        // Logo drag & drop / file selection
+        const setDropzoneActive = (isActive) => {
+          dom.logoDropzone.classList.toggle('border-slate-900', isActive);
+          dom.logoDropzone.classList.toggle('bg-slate-100/80', isActive);
+        };
+
+        ['dragenter', 'dragover'].forEach((eventName) => {
+          dom.logoDropzone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setDropzoneActive(true);
+          });
+        });
+
+        dom.logoDropzone.addEventListener('dragleave', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setDropzoneActive(false);
+        });
+
+        dom.logoDropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setDropzoneActive(false);
+          const file = e.dataTransfer?.files?.[0];
+          if (file) processLogoFile(file);
+        });
+
+        dom.logoDropzone.addEventListener('click', () => dom.logoFileInput.click());
+        dom.logoDropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            dom.logoFileInput.click();
+          }
+        });
+
+        dom.logoFileInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) processLogoFile(file);
+        });
+
+        dom.removeLogoBtn.addEventListener('click', removeDraftLogo);
+        dom.loadSampleLogoBtn.addEventListener('click', loadSampleSnackLogo);
+
+        // Style & preset controls
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyPresetToDraft(btn.getAttribute('data-preset')));
+        });
+
+        const bindDraftChoiceButtons = (selector, attrName, styleKey) => {
+          document.querySelectorAll(selector).forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.draftStyle[styleKey] = btn.getAttribute(attrName);
+              state.draftStyle.isCustomized = true;
+              syncModalControlsFromDraft();
+              renderModalPreview();
+            });
+          });
+        };
+
+        bindDraftChoiceButtons('.eye-style-btn', 'data-eye-style', 'eyeStyle');
+        bindDraftChoiceButtons('.module-style-btn', 'data-module-style', 'moduleStyle');
+        bindDraftChoiceButtons('.logo-shape-btn', 'data-shape', 'logoShape');
+
+        dom.logoSizeSlider.addEventListener('input', (e) => {
+          state.draftStyle.logoSizePercent = parseInt(e.target.value, 10);
+          dom.logoSizeVal.textContent = `${state.draftStyle.logoSizePercent}%`;
+          state.draftStyle.isCustomized = true;
+          renderModalPreview();
+        });
+
+        const bindColorInput = (inputEl, styleKey) => {
+          inputEl.addEventListener('input', (e) => {
+            state.draftStyle[styleKey] = e.target.value;
+            state.draftStyle.isCustomized = true;
+            syncModalControlsFromDraft();
+            renderModalPreview();
+          });
+        };
+
+        bindColorInput(dom.eyeOuterColorInput, 'eyeOuterColor');
+        bindColorInput(dom.eyePupilColorInput, 'eyePupilColor');
+        bindColorInput(dom.moduleBodyColorInput, 'moduleColor');
+        bindColorInput(dom.bgColorPicker, 'bgColor');
+      }
+
+      function init() {
+        bindEvents();
+        syncModalControlsFromDraft();
+        renderMainQr();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
