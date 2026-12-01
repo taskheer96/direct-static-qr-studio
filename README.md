@@ -1,31 +1,89 @@
-﻿# Direct Static QR Studio
+<div align="center">
 
-A 100% client-side, zero-dependency-build static QR code generator and brand customization studio. Unlike dynamic QR SaaS platforms that wrap destinations in expiring redirect URLs, **Direct Static QR Studio** encodes your exact payload directly into ISO/IEC 18004 matrix modules in the browser.
+<img src="favicon.svg" alt="Direct Static QR Studio Logo" width="76" height="76" />
+
+# Direct Static QR Studio
+
+**Zero-redirect, permanent ISO/IEC 18004 static QR code studio with custom brand geometry, WCAG contrast verification, and center logo framing.**
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0f172a?style=for-the-badge&logo=github)](https://taskheer96.github.io/direct-static-qr-studio/)
+[![Standard](https://img.shields.io/badge/ISO%2FIEC-18004-10b981?style=for-the-badge)](https://www.iso.org/standard/62021.html)
+[![Client-Side](https://img.shields.io/badge/100%25-Client--Side-4f46e5?style=for-the-badge)](#why-direct-static-qr)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
+
+[Launch Studio](https://taskheer96.github.io/direct-static-qr-studio/) · [Report an Issue](https://github.com/taskheer96/direct-static-qr-studio/issues) · [Request a Feature](https://github.com/taskheer96/direct-static-qr-studio/issues)
+
+</div>
+
+---
+
+## Why Direct Static QR?
+
+Most online QR generators create **"dynamic" redirect QR coder** that route scanners through a third-party short-URL server—which breaks permanently when a free trial expires, a subscription lapses, or a service shuts down.
+
+**Direct Static QR Studio** encodes your raw destination string directly into the QR matrix inside your browser. Once exported and printed, your QR code works forever with zero external dependencies.
+
+| Capability | Dynamic SaaS QR Generators | Direct Static QR Studio |
+| :--- | :---: | :---: |
+| **Direct Payload Encoding (No Redirects)** | ❌ Wrapped in short links | ✅ Encoded directly in matrix |
+| **Expiration / Subscription Cutoff** | ❌ Expires on trial/plan end | ✅ Permanent — never expires |
+| **Data & Logo Privacy** | ❌ Uploaded to cloud servers | ✅ 100% browser-local execution |
+| **Custom Eyes, Modules & Brand Themes** | ⚠️ Often paywalled | ✅ Built-in & unlimited |
+| **2048px PNG & Print-Ready Vector SVG** | ⚠️ Watermarked or paid | ✅ Free high-DPI & vector exports |
+
+---
 
 ## Key Features
 
-- **Permanent, Zero-Redirect Encoding:** Writes raw URLs or text directly into the QR matrix with no tracking wrappers, middleman servers, or subscription expirations.
-- **100% Browser-Local Privacy:** All matrix generation, image resizing, and vector/raster exports happen locally on your device.
-- **Logo & Brand Style Studio:**
-  - **Center Business Logo:** Drag-and-drop PNG, JPG, SVG, or WebP logos with automatic quiet-zone clearing, adjustable scale (`16%–27%`), and `Circle`, `Rounded`, or `Square` framing badges. Enforces High (`H`) error correction when a logo is active.
-  - **Custom Geometry:** Mix and match `Rounded`, `Circle`, or `Square` finder eyes with `Squircle`, `Dots`, or `Classic` data modules.
-  - **Curated Themes & Palette Picker:** Customize body dots, background, outer eye, and inner pupil colors—or apply one-click themes (*Snack Gold*, *Classic Ink*, *Royal Indigo*, *Botanical*, *Espresso*, *Crimson*).
-  - **Live Contrast Verification:** Real-time WCAG contrast ratio badge (`>= 4.5:1` check) to ensure reliable optical scanning across custom palettes.
-- **Print-Ready Exports:**
-  - **High-Res PNG:** Crisp `2048×2048px` raster export with a 4-module quiet zone.
-  - **Vector SVG:** Infinite-scale `1024×1024` vector export with embedded clip-paths for center logos.
-- **Configurable Error Correction:** Switch between `L` (7%), `M` (15%), `Q` (25%), and `H` (30%) resilience levels.
+### Logo & Brand Style Studio
+* **Center Business Logo Framing:** Drag-and-drop `PNG`, `JPG`, `SVG`, or `WebP` logos (up to 10 MB) with automatic quiet-zone clearing, adjustable scale (`16%–27%`), and `Circle`, `Rounded`, or `Square` framing badges.
+* **Automatic Scan-Safe Resilience:** Automatically enforces **High (`H` — 30%)** error correction whenever a center logo is active so scanners recover obstructed modules reliably.
+* **Custom Finder Eyes & Data Geometry:** Mix and match `Rounded`, `Circle`, or `Square` corner finder eyes with `Squircle`, `Dots`, or `Classic` data matrix modules.
+* **Curated Brand Themes & Palette Controls:** Fine-tune **Body Dots**, **Background**, **Outer Eye**, and **Inner Pupil** colors—or apply one-click presets (*Snack Gold*, *Classic Ink), *Royal Indigo*, *Botanical*, *Espresso*, *Crimson*).
+* **Live WCAG Contrast Verification:** Real-time contrast ratio indicator (`>= 4.5:1` threshold check) warns against low-contrast color combinations before printing.
+
+### Print-Ready Exports & Verification
+* **2048x2048px High-Res PNG:** Crisp raster export rendered via HTML5 Canvas with a standard 4-module quiet zone.
+* **Optimal 1024x1024 Vector SVG:** Infinite-scale XML vector export with embedded `<clipPath>` geometry for sharp print production at any size.
+* **Configurable Error Correction (ECC):** Switch between `L` (7%), `M` (15%), `Q` (25%), and `H` (30%) damage tolerance levels with live matrix dimension readouts.
+
+---
 
 ## Quick Start
 
-No build tools, bundlers, or package installations are required. Open `index.html` directly in any modern browser, or deploy the repository directly to GitHub Pages.
+No build step, bundler, or Node.js installation is required.
 
-## Built With
+```bash
+# 1. Clone the repository
+git clone https://github.com/taskheer96/direct-static-qr-studio.git
 
-- [Tailwind CSS (CDN)](https://tailwindcss.com/)
-- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
-- Vanilla HTML5 Canvas & SVG
+# 2. Open directly in your browser (or serve locally)
+cd to direct-static-qr-studio
+python3 -m http.server 8080
+```
+
+---
+
+## Project Structure
+
+```text
+direct-static-qr-studio/
+├── index.html      # Single-file studio UI, SVG/Canvas renderers & state engine
+├── favicon.svg     # Vector QR studio icon
+⤜── README.md       # Documentation
+⤔── LICENSE         # MIT License
+```
+
+---
+
+## Tech Stack
+
+* **UI & Styling:** [Tailwind CSS (CDN)](https://tailwindcss.com/) with `Inter` and `JetBrains Mono` typography
+* **QR Matrix Engine:** [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (ISO/IEC 18004 Byte-mode UTF-8 encoding)
+* **Rendering & Export:** Pure Vanilla JavaScript, XML SVG builder, and HTML5 Canvas API
+
+---
 
 ## License
 
-MIT
+Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
