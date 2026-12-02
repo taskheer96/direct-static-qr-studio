@@ -59,7 +59,7 @@ git clone https://github.com/taskheer96/direct-static-qr-studio.git
 
 # 2. Open directly in your browser (or serve locally)
 cd direct-static-qr-studio
-python3 -m http.server 8080
+python -m http.server 8080
 ```
 
 ---
