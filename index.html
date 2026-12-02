@@ -387,62 +387,6 @@
     </div>
   </main>
 
-  <!-- Floating Prompt: Appears smoothly after user generates/enters a QR -->
-  <aside
-    id="beautify-popup-card"
-    aria-label="Beautification Suggestion"
-    class="fixed bottom-5 right-5 z-40 max-w-[340px] w-[calc(100vw-2.5rem)] bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 shadow-[0_16px_40px_-8px_rgba(15,23,42,0.18)] p-4 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none hidden flex flex-col gap-3"
-  >
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0" aria-hidden="true">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-          </svg>
-        </div>
-        <div>
-          <h4 class="text-[13px] font-semibold text-slate-900 leading-tight">Insert logo for your business?</h4>
-          <p class="text-[11px] text-amber-700 font-medium mt-0.5">Beautify colors, corners &amp; dots</p>
-        </div>
-      </div>
-      <button
-        id="dismiss-beautify-popup-btn"
-        type="button"
-        class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
-        aria-label="Close popup"
-        title="Close popup"
-      >
-        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-
-    <p class="text-xs text-slate-600 leading-relaxed">
-      Drop your brand logo in the center and style rounded eyes, dot modules, and cohesive brand colors in seconds.
-    </p>
-
-    <div class="flex items-center gap-2">
-      <button
-        id="open-from-popup-btn"
-        type="button"
-        class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.98] cursor-pointer"
-      >
-        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-        <span>Insert Logo / Beautify</span>
-      </button>
-      <button
-        id="dismiss-popup-text-btn"
-        type="button"
-        class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium text-xs transition cursor-pointer"
-      >
-        Later
-      </button>
-    </div>
-  </aside>
-
   <!-- Modal: Brand & Logo Studio -->
   <div
     id="beautify-modal"
@@ -946,8 +890,6 @@
         qrInstance: null,
         activeLogoImage: null,
         draftLogoImage: null,
-        popupDismissed: false,
-        popupShownOnce: false,
         lastFocusedElement: null,
         toastTimer: null,
         copyLabelTimer: null,
@@ -979,11 +921,7 @@
         studioSwatchBody: document.getElementById('studio-swatch-body'),
         studioSwatchPupil: document.getElementById('studio-swatch-pupil'),
 
-        // Popup & triggers
-        beautifyPopupCard: document.getElementById('beautify-popup-card'),
-        openFromPopupBtn: document.getElementById('open-from-popup-btn'),
-        dismissBeautifyPopupBtn: document.getElementById('dismiss-beautify-popup-btn'),
-        dismissPopupTextBtn: document.getElementById('dismiss-popup-text-btn'),
+        // Studio triggers
         openBeautifyHeaderBtn: document.getElementById('open-beautify-header-btn'),
         openBeautifyCardBtn: document.getElementById('open-beautify-card-btn'),
         activeStyleBanner: document.getElementById('active-style-banner'),
@@ -1591,30 +1529,10 @@
       }
 
       /* =========================================================================
-       * 7. Popup & Modal Lifecycle
+       * 7. Modal Lifecycle
        * ====================================================================== */
-      function hideBeautifyPopup() {
-        state.popupDismissed = true;
-        dom.beautifyPopupCard.classList.remove('translate-y-0', 'opacity-100');
-        dom.beautifyPopupCard.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
-        setTimeout(() => {
-          dom.beautifyPopupCard.classList.add('hidden');
-        }, 250);
-      }
-
-      function showBeautifyPopup() {
-        if (state.popupDismissed || state.popupShownOnce) return;
-        state.popupShownOnce = true;
-        dom.beautifyPopupCard.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          dom.beautifyPopupCard.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
-          dom.beautifyPopupCard.classList.add('translate-y-0', 'opacity-100');
-        });
-      }
-
       function openBeautifyModal() {
         state.lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        hideBeautifyPopup();
         state.draftStyle = cloneStyle(state.activeStyle);
         state.draftLogoImage = state.activeLogoImage;
 
@@ -1893,7 +1811,6 @@
 
           if (state.qrInstance) {
             showToast('QR code generated');
-            showBeautifyPopup();
           }
         };
 
@@ -1937,10 +1854,7 @@
         dom.downloadSvgBtn.addEventListener('click', downloadVectorSvg);
         dom.quickResetStyleBtn.addEventListener('click', () => resetAllStyles(false));
 
-        // Popup & modal triggers
-        dom.dismissBeautifyPopupBtn.addEventListener('click', hideBeautifyPopup);
-        dom.dismissPopupTextBtn.addEventListener('click', hideBeautifyPopup);
-        dom.openFromPopupBtn.addEventListener('click', openBeautifyModal);
+        // Modal triggers
         dom.openBeautifyHeaderBtn.addEventListener('click', openBeautifyModal);
         dom.openBeautifyCardBtn.addEventListener('click', openBeautifyModal);
 
@@ -1956,11 +1870,8 @@
         });
 
         document.addEventListener('keydown', (e) => {
-          if (e.key !== 'Escape') return;
-          if (!dom.beautifyModal.classList.contains('hidden')) {
+          if (e.key === 'Escape' && !dom.beautifyModal.classList.contains('hidden')) {
             closeBeautifyModal();
-          } else if (!dom.beautifyPopupCard.classList.contains('hidden')) {
-            hideBeautifyPopup();
           }
         });
 
