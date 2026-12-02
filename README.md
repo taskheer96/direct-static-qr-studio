@@ -58,7 +58,7 @@ No build step, bundler, or Node.js installation is required.
 git clone https://github.com/taskheer96/direct-static-qr-studio.git
 
 # 2. Open directly in your browser (or serve locally)
-cd to direct-static-qr-studio
+cd direct-static-qr-studio
 python3 -m http.server 8080
 ```
 
@@ -68,10 +68,13 @@ python3 -m http.server 8080
 
 ```text
 direct-static-qr-studio/
-├── index.html      # Single-file studio UI, SVG/Canvas renderers & state engine
-├── favicon.svg     # Vector QR studio icon
-⤜── README.md       # Documentation
-⤔── LICENSE         # MIT License
+├── index.html          # Main studio markup & modal inspector UI
+├── app.js              # QR matrix engine, SVG/Canvas renderers & SVG sanitization
+├── styles.css          # Architectural dot-grid backdrop, proof mat & scrollbar styles
+├── tailwind.config.js  # Custom font family configuration (Inter & JetBrains Mono)
+├── favicon.svg         # Vector QR studio icon
+├── README.md          # Documentation
+└── LICENSE             # MIT License
 ```
 
 ---
