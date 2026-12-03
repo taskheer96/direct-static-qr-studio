@@ -39,7 +39,7 @@
   }
 }
 
-/* Guarantee utility hiding wins over display utilities across CSS builds */
-.hidden {
+/* Guarantee dynamic .hidden toggles win over .flex/.inline-flex without blocking sm:/md:/lg: reveal utilities */
+.hidden:not([class*="sm:inline"]):not([class*="sm:flex"]):not([class*="sm:block"]):not([class*="md:inline"]):not([class*="md:flex"]):not([class*="md:block"]) {
   display: none !important;
 }
